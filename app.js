@@ -107,10 +107,6 @@ async function pullState(){
 // ===============================
 // EVENTOS
 // ===============================
-btnPick.addEventListener("click", () => {
-  if (colorPicker.showPicker) colorPicker.showPicker();
-  else colorPicker.click();
-});
 
 colorPicker.addEventListener("input", () => {
   draftColor = colorPicker.value;
