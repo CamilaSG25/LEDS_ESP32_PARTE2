@@ -1,13 +1,16 @@
 // ===============================
 // BACKEND IP (TU FLASK)
 // ===============================
-const BACK = "https://172.20.10.5:5000";
+//PARA MI RED DE MI CELULAR 
+//const BACK = "https://172.20.10.5:5000";
+// RED DE MI CASA
+const BACK = "https://192.168.0.101:5000";
+
 // ===============================
 // ELEMENTOS
 // ===============================
 const colorPicker = document.getElementById("colorPicker");
 const btnPick = document.getElementById("btnPick");
-const swatch = document.getElementById("swatch");
 const hexText = document.getElementById("hexText");
 
 const dots = document.getElementById("dots");
@@ -31,7 +34,6 @@ let dirty = false;
 // ===============================
 function makeDots(container, max){
   container.innerHTML = "";
-
   for(let i=1;i<=max;i++){
     const d = document.createElement("div");
     d.className = "dot";
@@ -51,16 +53,19 @@ function makeDots(container, max){
 // RENDER VISUAL
 // ===============================
 function render(){
+  // texto + el propio input muestra el color
   hexText.textContent = draftColor.toUpperCase();
-  swatch.style.background = draftColor;
+  colorPicker.value = draftColor;
 
+  // dots izquierda: ahora sí se pintan del color
   [...dots.children].forEach((d, idx) => {
-    d.classList.toggle("on", idx < draftCount);
+    const on = idx < draftCount;
+    d.style.background = on ? draftColor : "rgba(255,255,255,.35)";
   });
 
+  // barra derecha: preview de cómo se verá en ESP32
   [...barDots.children].forEach((d, idx) => {
-    d.style.background =
-      (idx < draftCount) ? draftColor : "rgba(255,255,255,.28)";
+    d.style.background = (idx < draftCount) ? draftColor : "rgba(255,255,255,.28)";
   });
 }
 
@@ -93,7 +98,7 @@ async function pullState(){
   draftCount = s.count;
 
   if(lastUpdate){
-    lastUpdate.textContent = "Última actualización: " + s.updated;
+    lastUpdate.textContent = "Última actualización: " + (s.updated || "");
   }
 
   render();
@@ -103,7 +108,8 @@ async function pullState(){
 // EVENTOS
 // ===============================
 btnPick.addEventListener("click", () => {
-  colorPicker.click();
+  if (colorPicker.showPicker) colorPicker.showPicker();
+  else colorPicker.click();
 });
 
 colorPicker.addEventListener("input", () => {
@@ -119,8 +125,10 @@ btnSend.addEventListener("click", async () => {
 
 btnOff.addEventListener("click", async () => {
   draftCount = 0;
+  dirty = true;   // estás editando
   render();
   await sendState();
+  dirty = false;  // ya sincronizado
 });
 
 // ===============================
