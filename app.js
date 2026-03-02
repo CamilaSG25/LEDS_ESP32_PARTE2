@@ -3,8 +3,11 @@
 // ===============================
 //PARA MI RED DE MI CELULAR 
 //const BACK = "https://172.20.10.5:5000";
-// RED DE MI CASA
-const BACK = "https://192.168.0.101:5000";
+// RED DE MI CASA PARA LA PARTE 2
+//const BACK = "https://192.168.0.101:5000";
+
+//PARA LA PARTE 3
+const BACK = "https://leds-esp32-back-render.onrender.com";
 
 // ===============================
 // ELEMENTOS
