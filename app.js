@@ -1,12 +1,6 @@
 // ===============================
-// BACKEND IP (TU FLASK)
+// BACKEND
 // ===============================
-//PARA MI RED DE MI CELULAR 
-//const BACK = "https://172.20.10.5:5000";
-// RED DE MI CASA PARA LA PARTE 2
-//const BACK = "https://192.168.0.101:5000";
-
-//PARA LA PARTE 3
 const BACK = "https://leds-esp32-back-render.onrender.com";
 
 // ===============================
@@ -16,74 +10,65 @@ const colorPicker = document.getElementById("colorPicker");
 const btnPick = document.getElementById("btnPick");
 const hexText = document.getElementById("hexText");
 
-const dots = document.getElementById("dots");
-const barDots = document.getElementById("barDots");
-
 const btnSend = document.getElementById("btnSend");
 const btnOff  = document.getElementById("btnOff");
 const lastUpdate = document.getElementById("lastUpdate");
 
-const MAX = 8;
+const towerButtons = document.querySelectorAll(".tower-btn");
+const barTower1 = document.getElementById("barTower1");
+const barTower2 = document.getElementById("barTower2");
 
 // ===============================
-// ESTADO TEMPORAL (NO SE ENVÍA HASTA PRESIONAR)
+// ESTADO TEMPORAL
 // ===============================
-let draftCount = 3;
+let selectedTower = 1;
 let draftColor = "#7682CF";
 let dirty = false;
 
-// ===============================
-// CREAR DOTS
-// ===============================
-function makeDots(container, max){
-  container.innerHTML = "";
-  for(let i=1;i<=max;i++){
-    const d = document.createElement("div");
-    d.className = "dot";
-    d.title = i;
-
-    d.addEventListener("click", () => {
-      draftCount = i;
-      dirty = true;
-      render();
-    });
-
-    container.appendChild(d);
-  }
-}
+// Estado visual/local de ambas torretas
+let state = {
+  torreta1: "#000000",
+  torreta2: "#000000",
+  updated: ""
+};
 
 // ===============================
 // RENDER VISUAL
 // ===============================
-function render(){
-  // texto + el propio input muestra el color
+function render() {
   hexText.textContent = draftColor.toUpperCase();
   colorPicker.value = draftColor;
 
-  // dots izquierda: ahora sí se pintan del color
-  [...dots.children].forEach((d, idx) => {
-    const on = idx < draftCount;
-    d.style.background = on ? draftColor : "rgba(255,255,255,.35)";
+  towerButtons.forEach(btn => {
+    const tower = Number(btn.dataset.tower);
+    btn.classList.toggle("active", tower === selectedTower);
   });
 
-  // barra derecha: preview de cómo se verá en ESP32
-  [...barDots.children].forEach((d, idx) => {
-    d.style.background = (idx < draftCount) ? draftColor : "rgba(255,255,255,.28)";
-  });
+  if (barTower1) {
+    barTower1.style.background = state.torreta1 || "#000000";
+  }
+
+  if (barTower2) {
+    barTower2.style.background = state.torreta2 || "#000000";
+  }
+
+  if (lastUpdate) {
+    lastUpdate.textContent = "Última actualización: " + (state.updated || "");
+  }
 }
 
 // ===============================
 // ENVIAR ESTADO AL BACK
 // ===============================
-async function sendState(){
+async function sendState() {
   const payload = {
-    color: draftColor.toUpperCase(),
-    count: draftCount
+    torreta1: state.torreta1,
+    torreta2: state.torreta2
   };
 
   await fetch(`${BACK}/api/set`, {
-    method:"POST",
-    headers: {"Content-Type":"application/json"},
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
   });
 }
@@ -91,50 +76,71 @@ async function sendState(){
 // ===============================
 // LEER ESTADO DEL BACK
 // ===============================
-async function pullState(){
-  const r = await fetch(`${BACK}/api/state`);
-  const s = await r.json();
+async function pullState() {
+  try {
+    const r = await fetch(`${BACK}/api/state`);
+    const s = await r.json();
 
-  if(dirty) return; // si el usuario está editando, no sobrescribir
+    if (dirty) return;
 
-  draftColor = s.color;
-  draftCount = s.count;
+    state.torreta1 = s.torreta1 || "#000000";
+    state.torreta2 = s.torreta2 || "#000000";
+    state.updated = s.updated || s.updatedAt || "";
 
-  if(lastUpdate){
-    lastUpdate.textContent = "Última actualización: " + (s.updated || "");
+    render();
+  } catch (err) {
+    console.error("Error al leer estado:", err);
   }
-
-  render();
 }
 
 // ===============================
 // EVENTOS
 // ===============================
-
 colorPicker.addEventListener("input", () => {
-  draftColor = colorPicker.value;
+  draftColor = colorPicker.value.toUpperCase();
   dirty = true;
   render();
 });
 
+if (btnPick) {
+  btnPick.addEventListener("click", () => {
+    colorPicker.click();
+  });
+}
+
+towerButtons.forEach(btn => {
+  btn.addEventListener("click", () => {
+    selectedTower = Number(btn.dataset.tower);
+    dirty = true;
+    render();
+  });
+});
+
 btnSend.addEventListener("click", async () => {
+  if (selectedTower === 1) {
+    state.torreta1 = draftColor.toUpperCase();
+  } else {
+    state.torreta2 = draftColor.toUpperCase();
+  }
+
+  render();
   await sendState();
   dirty = false;
 });
 
 btnOff.addEventListener("click", async () => {
-  draftCount = 0;
-  dirty = true;   // estás editando
+  state.torreta1 = "#000000";
+  state.torreta2 = "#000000";
+
+  dirty = true;
   render();
   await sendState();
-  dirty = false;  // ya sincronizado
+  dirty = false;
 });
 
 // ===============================
 // INIT
 // ===============================
-makeDots(dots, MAX);
-makeDots(barDots, MAX);
 render();
 pullState();
 setInterval(pullState, 2000);
