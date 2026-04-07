@@ -23,8 +23,11 @@
         <div class="hex" id="hexText">#7682CF</div>
       </div>
 
-      <h2>¿Cuántos LED’s quieres encendidos?</h2>
-      <div class="dots" id="dots"></div>
+      <h2>Selecciona la torreta:</h2>
+      <div class="tower-select" id="towerSelect">
+        <button class="tower-btn active" data-tower="1" type="button">Torreta 1</button>
+        <button class="tower-btn" data-tower="2" type="button">Torreta 2</button>
+      </div>
 
       <div class="btns">
         <button id="btnOff" class="btn ghost" type="button">
@@ -41,8 +44,18 @@
     <section class="card right">
       <h2>Visualización en ESP32</h2>
 
-      <div class="bar">
-        <div class="dots barDots" id="barDots"></div>
+      <div class="tower-preview">
+        <div class="tower-label">Torreta 1</div>
+        <div class="bar long-bar">
+          <div class="barFill" id="barTower1"></div>
+        </div>
+      </div>
+
+      <div class="tower-preview">
+        <div class="tower-label">Torreta 2</div>
+        <div class="bar long-bar">
+          <div class="barFill" id="barTower2"></div>
+        </div>
       </div>
 
       <div class="small" id="lastUpdate"></div>
